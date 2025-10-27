@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart Multi-Word Autocomplete</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #111;
+      color: #fff;
+      padding: 40px;
+    }
+
+    .autocomplete-container {
+      position: relative;
+      width: 350px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+      font-size: 16px;
+    }
+
+    ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      position: absolute;
+      width: 100%;
+      background: #222;
+      border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+      max-height: 200px;
+      overflow-y: auto;
+      z-index: 10;
+    }
+
+    li {
+      padding: 10px;
+      cursor: pointer;
+      border-bottom: 1px solid #333;
+      transition: background 0.2s;
+    }
+
+    li:hover {
+      background: #444;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <h2>🔥 Smart Multi-Word Autocomplete</h2>
+  <div class="autocomplete-container">
+    <input type="text" id="wordInput" placeholder="Type something...">
+    <ul id="suggestions" class="hidden"></ul>
+  </div>
+
+  <script>
+    const input = document.getElementById("wordInput");
+    const suggestionsList = document.getElementById("suggestions");
+
+    input.addEventListener("input", async () => {
+      const text = input.value;
+      const words = text.trim().split(/\s+/); // split by spaces
+      const currentWord = words[words.length - 1]; // get last word user is typing
+
+      suggestionsList.innerHTML = "";
+
+      if (!currentWord) {
+        suggestionsList.classList.add("hidden");
+        return;
+      }
+
+      try {
+        const res = await fetch(`http://127.0.0.1:5000/autocomplete?q=${currentWord}`);
+        const suggestions = await res.json();
+
+        if (suggestions.length === 0) {
+          suggestionsList.classList.add("hidden");
+          return;
+        }
+
+        // Show only top 10 suggestions
+        suggestions.slice(0, 10).forEach(word => {
+          const li = document.createElement("li");
+          li.textContent = word;
+
+          li.addEventListener("click", () => {
+            // Replace only the last word in the input
+            words[words.length - 1] = word;
+            input.value = words.join(" ") + " "; // add space after selecting
+            suggestionsList.classList.add("hidden");
+          });
+
+          suggestionsList.appendChild(li);
+        });
+
+        suggestionsList.classList.remove("hidden");
+      } catch (err) {
+        console.error("Error fetching suggestions:", err);
+      }
+    });
+
+    // Hide suggestions when clicking outside
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".autocomplete-container")) {
+        suggestionsList.classList.add("hidden");
+      }
+    });
+  </script>
+</body>
+</html>
